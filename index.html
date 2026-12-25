@@ -276,10 +276,9 @@
 
   function showState(state, sysOk) {
     applyState(state, sysOk);
-    document.getElementById('go').classList.remove('show');
     document.getElementById('dlCard').classList.add('show');
     document.getElementById('sub').textContent = '';
-    if (state === 'update') setProbeTxt('请下载组件并运行');
+    if (state === 'update') setProbeTxt('请先下载并安装浏览器插件！');
     else setProbeTxt('系统暂不可达，正在重试');
     startPoll();
   }
@@ -345,7 +344,7 @@
       var r = await evaluate();
       if (r.state === 'go') { markReady(); return; }
       applyState(r.state, r.sysOk);
-      if (r.state === 'update') setProbeTxt('请下载组件并运行');
+      if (r.state === 'update') setProbeTxt('请先下载并安装浏览器插件！');
       else setProbeTxt('系统暂不可达，正在重试');
       pollTimer = setTimeout(step, 2000);
     };
