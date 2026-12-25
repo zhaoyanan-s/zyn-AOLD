@@ -168,77 +168,20 @@
     margin-top:8.75px; font-size:15px; letter-spacing:.03em; color:#8fa0ba;
   }
 
-  .go { display:none; }
-  .go.show { display:block; animation:swap .3s ease both; }
-  .go-inner {
-    width:min(66.666%, 760px); margin:0 auto; padding:0;
-    display:flex; align-items:center; gap:12px;
-    text-decoration:none; cursor:pointer;
-  }
-  .pct {
-    font-family:'Segoe UI','Microsoft YaHei',sans-serif;
-    font-size:66px; font-weight:800; line-height:1; flex:none;
-    letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums;
-    filter:drop-shadow(0 0 18px rgba(74,158,255,.45));
-  }
-  .pct #goNum {
-    display:inline-block; letter-spacing:0;
-    background:linear-gradient(180deg,#ffffff 10%,#8bbfff 90%);
-    -webkit-background-clip:text; background-clip:text;
-    -webkit-text-fill-color:transparent;
-  }
-  .pct .unit { font-size:27px; font-weight:600; color:rgba(255,255,255,.4); margin-left:6px; }
-  .mid { flex:1; min-width:0; }
-  .track {
-    width:100%; height:15px; border-radius:7.5px; overflow:hidden;
-    background:rgba(0,0,0,.35);
-    box-shadow:inset 0 3px 6px rgba(0,0,0,.5);
-  }
-  .fill {
-    height:100%; width:0%; border-radius:7.5px; position:relative;
-    background:linear-gradient(90deg,var(--blue-a),var(--blue-b));
-    box-shadow:0 0 15px var(--acc);
-    animation:fill .9s linear forwards;
-  }
-  .fill::after {
-    content:""; position:absolute; inset:0;
-    background-image:linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
-    background-size:30px 30px;
-    animation:slideStripes 1s linear infinite;
-  }
-  .go .msg {
-    margin-top:12px; margin-left:16px; min-height:32px; text-align:left;
-    font-family:var(--ui); font-size:22px; font-weight:800; letter-spacing:1px;
-    color:#dceeff; text-shadow:0 0 18px rgba(74,158,255,.5);
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    animation:breathe 2s ease-in-out infinite;
-  }
-  .row:focus-visible, .go-inner:focus-visible {
+  .row:focus-visible {
     outline:1px solid var(--acc);
     outline-offset:6px;
     border-radius:4px;
   }
 
-  @media (max-width:560px) {
-    .go-inner { gap:8px; }
-    .pct { font-size:44px; }
-    .pct .unit { font-size:18px; margin-left:4px; }
-    .track { height:10px; border-radius:5px; }
-    .fill { border-radius:5px; }
-    .go .msg { font-size:15px; font-weight:800; letter-spacing:.5px; margin-top:8px; min-height:22px; }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
-    .fill { width:100%; }
   }
 </style>
 </head>
 <body>
 <div class="box">
   <p class="sub" id="sub"></p>
-
-  <div class="go" id="go"><a class="go-inner" id="goLink" style="color:var(--acc)" href="#"><div class="pct"><span id="goNum">0</span><span class="unit">%</span></div><div class="mid"><div class="track"><div class="fill"></div></div><div class="msg">正在进入系统......</div></div></a></div>
 
   <div class="dl-card show" id="dlCard">
     <div class="modal">
@@ -275,12 +218,6 @@
 
   document.getElementById('dl').href = AGENT_FILE;
   document.getElementById('sysBtn').href = SYS_URL;
-  document.getElementById('goLink').href = SYS_URL;
-  document.getElementById('goLink').onclick = function(e) {
-    e.preventDefault();
-    clearTimeout(jumpTimer);
-    jump();
-  };
   document.getElementById('dlVer').textContent = 'v' + LATEST_TEXT;
   document.getElementById('dlSize').textContent = AGENT_SIZE;
 
@@ -288,7 +225,6 @@
   var pollTimer = null;
   var polling = false;
   var probePct = 18;
-  var goTimer = null;
   var jumpTimer = null;
   var jumped = false;
 
@@ -329,7 +265,7 @@
     // 按钮权限矩阵：检测中两按钮不可点（初始 off）；
     // update（未装/未启动/过旧）= 下载可点、进入系统不可点；
     // sysdown（组件正常但系统不可达）= 两按钮都不可点；
-    // go（组件最新+系统可达）= 下载不可点、进入系统可点（showGo 自动进入）
+    // go（组件最新+系统可达）= 下载不可点、进入系统可点（markReady 补满100%后自动进入）
     setBtn('dl', state === 'update');
     setBtn('sysBtn', state === 'go');
   }
@@ -347,34 +283,18 @@
   function markReady() {
     setProbe(100);
     applyState('go');
-    document.getElementById('status').classList.add('done');
+    // 不切第二套版式：就在当前卡片的进度区补满 100%、提示就绪、随后直接跳转；
+    // 缓冲期内进度区允许手动点击立即进入（jump 自带防重复）
+    var st = document.getElementById('status');
+    st.classList.add('done');
+    st.style.cursor = 'pointer';
+    st.title = '点击立即进入系统';
+    st.onclick = function() { jump(); };
     setProbeTxt('组件已就绪，正在进入系统');
     clearTimeout(pollTimer);
     polling = false;
-    clearTimeout(goTimer);
-    goTimer = setTimeout(showGo, 600);
-  }
-
-  function animateGoNum() {
-    var el = document.getElementById('goNum');
-    var t0 = performance.now();
-    function step(t) {
-      var k = Math.min(1, (t - t0) / 900);
-      el.textContent = Math.round(k * 100);
-      if (k < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
-  function showGo() {
-    clearTimeout(pollTimer);
-    polling = false;
-    document.getElementById('status').classList.remove('show');
-    document.getElementById('dlCard').classList.remove('show');
-    document.getElementById('go').classList.add('show');
-    document.getElementById('sub').textContent = '';
-    animateGoNum();
-    jumpTimer = setTimeout(jump, 900);
+    clearTimeout(jumpTimer);
+    jumpTimer = setTimeout(jump, 1200);
   }
 
   async function checkAgent() {
@@ -417,7 +337,7 @@
     if (polling) return;
     polling = true;
     var step = async function() {
-      if (document.getElementById('go').classList.contains('show') || goTimer) return;
+      if (jumped) return;
       var r = await evaluate();
       if (r.state === 'go') { markReady(); return; }
       applyState(r.state, r.sysOk);
