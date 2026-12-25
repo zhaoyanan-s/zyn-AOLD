@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZYN 服务启动组件 · 下载中心</title>
+<style>
+  /* ============================================================
+     ★★ 配置区：只需修改下面三个值，其余不用动 ★★
+     ============================================================ */
+  :root {
+    --sys-url: https://zyn.server;   /* ← 你的系统访问地址（部署后改成实际地址） */
+    --agent-file: ZnkLocalAgent.exe; /* ← 下载文件名（与同目录文件一致） */
+    --agent-size: 400 KB;            /* ← 文件大小展示 */
+    --agent-ver: 1.0;                /* ← 版本号展示 */
+
+    /* 主题色（一般不用改） */
+    --bg: #101312;
+    --bg-2: #161b19;
+    --line: #2a3230;
+    --ink: #e8ece9;
+    --ink-dim: #9aa8a2;
+    --red: #e05b4d;
+    --amber: #e8a13c;
+    --green: #4fc978;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* 背景：暗色网格 + 顶部氛围光 */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      linear-gradient(rgba(79,201,120,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,201,120,.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 30%, transparent 75%);
+    pointer-events: none;
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse 60% 40% at 50% -5%, rgba(79,201,120,.13), transparent 70%);
+    pointer-events: none;
+  }
+
+  main {
+    width: min(880px, 92vw);
+    position: relative;
+    z-index: 1;
+    padding: 72px 0 64px;
+  }
+
+  /* 顶部信号灯条 */
+  .lamp-bar {
+    display: inline-flex; gap: 10px; align-items: center;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px; letter-spacing: .18em;
+    color: var(--ink-dim);
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    padding: 8px 16px; border-radius: 999px;
+    animation: drop .6s ease both;
+  }
+  .lamp { width: 9px; height: 9px; border-radius: 50%; }
+  .lamp.r { background: var(--red);   box-shadow: 0 0 8px var(--red); }
+  .lamp.a { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .lamp.g { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2.2s ease infinite; }
+
+  h1 {
+    margin-top: 28px;
+    font-size: clamp(34px, 5.4vw, 52px);
+    font-weight: 700; line-height: 1.15; letter-spacing: .02em;
+    animation: drop .6s .08s ease both;
+  }
+  h1 .hl { color: var(--green); }
+  .sub {
+    margin-top: 14px; max-width: 560px;
+    color: var(--ink-dim); font-size: 15.5px; line-height: 1.8;
+    animation: drop .6s .16s ease both;
+  }
+
+  /* 卡片 */
+  .card {
+    margin-top: 40px;
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--bg-2), rgba(22,27,25,.6));
+    border-radius: 14px;
+    padding: 30px 34px;
+    animation: drop .6s .24s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: linear-gradient(180deg, var(--red), var(--amber), var(--green));
+  }
+
+  .meta-row {
+    display: flex; gap: 26px; flex-wrap: wrap;
+    font-family: Consolas, monospace; font-size: 13px;
+    color: var(--ink-dim); letter-spacing: .06em;
+  }
+  .meta-row b { color: var(--ink); font-weight: 600; }
+
+  .actions { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 26px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 15px 30px; border-radius: 10px;
+    font-size: 16px; font-weight: 600; text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+    cursor: pointer;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-primary {
+    background: var(--green); color: #0c130f;
+    box-shadow: 0 6px 24px rgba(79,201,120,.28);
+  }
+  .btn-primary:hover { box-shadow: 0 10px 30px rgba(79,201,120,.4); filter: brightness(1.05); }
+
+  .btn-ghost {
+    color: var(--ink); border: 1px solid var(--line); background: rgba(255,255,255,.03);
+  }
+  .btn-ghost:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* 步骤 */
+  .steps {
+    margin-top: 44px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  }
+  @media (max-width: 720px) { .steps { grid-template-columns: 1fr; } }
+
+  .step {
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--bg-2); padding: 22px 22px 24px;
+    position: relative;
+    animation: drop .6s ease both;
+  }
+  .step:nth-child(1) { animation-delay: .32s; }
+  .step:nth-child(2) { animation-delay: .40s; }
+  .step:nth-child(3) { animation-delay: .48s; }
+
+  .step .num {
+    font-family: Consolas, monospace;
+    font-size: 13px; color: var(--green);
+    border: 1px solid rgba(79,201,120,.4);
+    display: inline-flex; width: 28px; height: 28px;
+    align-items: center; justify-content: center; border-radius: 8px;
+  }
+  .step h3 { margin-top: 14px; font-size: 16.5px; font-weight: 600; }
+  .step p { margin-top: 8px; font-size: 13.5px; line-height: 1.75; color: var(--ink-dim); }
+
+  .note {
+    margin-top: 34px;
+    font-size: 13px; color: var(--ink-dim); line-height: 1.8;
+    border-top: 1px dashed var(--line); padding-top: 18px;
+    animation: drop .6s .52s ease both;
+  }
+  .note code {
+    font-family: Consolas, monospace; font-size: 12.5px;
+    color: var(--amber); background: rgba(232,161,60,.08);
+    padding: 2px 7px; border-radius: 5px;
+  }
+
+  footer {
+    margin-top: auto; padding: 26px 0 34px; width: 100%;
+    text-align: center; font-family: Consolas, monospace;
+    font-size: 12px; letter-spacing: .14em; color: #5b6663;
+    position: relative; z-index: 1;
+  }
+
+  @keyframes drop { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  /* 减弱动效偏好 / 静态渲染开关：内容直接可见，不依赖动画 */
+  .no-anim *, .no-anim *::before, .no-anim *::after { animation: none !important; transition: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="lamp-bar">
+    <span class="lamp r"></span><span class="lamp a"></span><span class="lamp g"></span>
+    <span>ZYN&nbsp;DOWNLOAD&nbsp;CENTER</span>
+  </div>
+
+  <h1>先装好 <span class="hl">服务启动组件</span><br>再打开系统</h1>
+  <p class="sub">
+    本组件运行在你自己的电脑上，负责在浏览器中安全地唤起本地程序与文档。
+    整个过程只读你的业务文件，不会修改任何源数据。下载一次，长期使用。
+  </p>
+
+  <div class="card">
+    <div class="meta-row">
+      <span>程序 <b>ZnkLocalAgent.exe</b></span>
+      <span>版本 <b id="ver"></b></span>
+      <span>大小 <b id="size"></b></span>
+      <span>平台 <b>Windows 10 / 11</b></span>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" id="dl" href="#" download>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        下载组件
+      </a>
+      <a class="btn btn-ghost" id="sys" href="#" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        已安装？直接打开系统
+      </a>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <span class="num">01</span>
+      <h3>下载组件</h3>
+      <p>点击上方「下载组件」，浏览器可能会提示保留，请选择「保留」，文件仅约 400 KB。</p>
+    </div>
+    <div class="step">
+      <span class="num">02</span>
+      <h3>双击运行</h3>
+      <p>下载完成后双击 ZnkLocalAgent.exe，它会在后台待命。如弹出安全提示，选择「仍要运行」。</p>
+    </div>
+    <div class="step">
+      <span class="num">03</span>
+      <h3>打开系统</h3>
+      <p>回到本页点击「直接打开系统」，即可正常使用全部功能。组件开机自动待命，无需重复操作。</p>
+    </div>
+  </div>
+
+  <p class="note">
+    安全说明：本程序经混淆与 Authenticode 签名处理；对业务文件的全部操作均为只读。
+    如你的电脑未安装内网信任证书，可另行下载 <a href="zyn.server.cer" download style="color:var(--green);">zyn.server.cer</a> 双击安装到「受信任的根证书颁发机构」。
+  </p>
+</main>
+<footer>ZYN&nbsp;·&nbsp;BUILT&nbsp;FOR&nbsp;INNER&nbsp;OPS</footer>
+
+<script>
+  /* 静态渲染开关（?static=1），同时尊重系统减弱动效设置 */
+  if (new URLSearchParams(location.search).has('static') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('no-anim');
+  }
+
+  /* 从 CSS 变量读取配置，保持单一配置入口 */
+  var css = getComputedStyle(document.documentElement);
+  var url = css.getPropertyValue('--sys-url').trim();
+  var file = css.getPropertyValue('--agent-file').trim();
+  document.getElementById('dl').href = file;
+  document.getElementById('sys').href = url;
+  document.getElementById('sys').textContent = '已安装？直接打开系统';
+  document.getElementById('ver').textContent = 'v' + css.getPropertyValue('--agent-ver').trim();
+  document.getElementById('size').textContent = css.getPropertyValue('--agent-size').trim();
+</script>
+</body>
+</html>
