@@ -326,10 +326,12 @@
   }
 
   function applyState(state, sysOk) {
+    // 按钮权限矩阵：检测中两按钮不可点（初始 off）；
+    // update（未装/未启动/过旧）= 下载可点、进入系统不可点；
+    // sysdown（组件正常但系统不可达）= 两按钮都不可点；
+    // go（组件最新+系统可达）= 下载不可点、进入系统可点（showGo 自动进入）
     setBtn('dl', state === 'update');
-    // 系统可达就放行"进入系统"：即使组件探测被跨域拦死（state 停在 update），
-    // 内网用户仍能手动点进去；公网用户访问不到系统则禁用
-    setBtn('sysBtn', state === 'go' || (state === 'update' && sysOk));
+    setBtn('sysBtn', state === 'go');
   }
 
   function showState(state, sysOk) {
