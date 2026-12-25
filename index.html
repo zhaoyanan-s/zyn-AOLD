@@ -5,174 +5,434 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ZYN 系统入口</title>
 <style>
-  /* ============================================================
-     ★★ 配置区：只改这里 ★★
-     ============================================================ */
   :root {
-    --sys-url: https://zyn.server/login;  /* 系统登录页地址 */
-    --agent-file: ZnkLocalAgent.exe;    /* 下载文件名 */
-    --latest-ver: 2.5.1;                /* ★ 最新组件版本：组件升级时改这里 */
+    --sys-url: https://zyn.server/login;
+    --agent-file: ZnkLocalAgent.exe;
+    --latest-ver: 2.5.1;
     --agent-size: 400 KB;
 
-    --bg: #101312; --bg2: #161b19; --line: #2a3230;
-    --ink: #e8ece9; --dim: #9aa8a2;
-    --green: #4fc978; --amber: #e8a13c; --red: #e05b4d;
+    --bg: #141428;
+    --surface: #1c2034;
+    --line: rgba(255,255,255,.09);
+    --ink: #f2f5fb;
+    --dim: #a8b4c8;
+    --acc: #4a9eff;
+    --blue-a: #2f6fed;
+    --blue-b: #38c6ff;
+    --ui: 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
   body {
-    background: var(--bg); color: var(--ink);
-    font-family:"Microsoft YaHei","PingFang SC",sans-serif;
-    min-height:100vh; display:flex; align-items:center; justify-content:center;
-  }
-  body::before {
-    content:""; position:fixed; inset:0;
     background:
-      linear-gradient(rgba(79,201,120,.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(79,201,120,.045) 1px, transparent 1px);
-    background-size:44px 44px;
-    mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 30%, transparent 75%);
+      radial-gradient(ellipse 70% 50% at 50% 0%, rgba(47,111,237,.14), transparent 70%),
+      radial-gradient(circle at 15% 85%, rgba(56,198,255,.06), transparent 55%),
+      var(--bg);
+    color:var(--dim); font-family:var(--ui);
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:40px 20px;
+    -webkit-font-smoothing:antialiased; user-select:none;
   }
-  .box { width:min(560px,90vw); text-align:center; position:relative; z-index:1; }
-
-  .lamp {
-    display:inline-flex; gap:8px; align-items:center;
-    font-family:Consolas,monospace; font-size:12px; letter-spacing:.18em;
-    color:var(--dim); border:1px solid var(--line); background:var(--bg2);
-    padding:7px 14px; border-radius:999px; margin-bottom:26px;
+  .box { width:100%; }
+  @keyframes modal-in{from{opacity:0; transform:translateY(14px) scale(.96)}to{opacity:1; transform:none}}
+  @keyframes halo{0%,100%{transform:scale(.92);opacity:.5}50%{transform:scale(1.12);opacity:.9}}
+  @keyframes swap{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:translateY(0)}}
+  @keyframes fill{from{width:0%}to{width:100%}}
+  @keyframes slideStripes{0%{background-position:0 0}100%{background-position:30px 0}}
+  @keyframes breathe{
+    0%,100%{opacity:.75; text-shadow:0 0 12px rgba(74,158,255,.25)}
+    50%{opacity:1; text-shadow:0 0 24px rgba(74,158,255,.65)}
   }
-  .lamp i { width:8px; height:8px; border-radius:50%; display:block; }
-  .lamp .r{background:var(--red);} .lamp .a{background:var(--amber);}
-  .lamp .g{background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 2s infinite;}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
-  h1 { font-size:clamp(28px,5vw,40px); font-weight:700; line-height:1.2; }
-  h1 .hl { color:var(--green); }
-  .sub { margin-top:12px; color:var(--dim); font-size:14.5px; line-height:1.7; }
+  .sub { color:var(--dim); font-size:14px; line-height:1.7; }
+  .sub:empty { display:none; }
 
-  /* 状态条：自动探测时显示 */
+  .dl-card { display:none; margin:0 auto; }
+  .dl-card.show { display:block; animation:modal-in .45s cubic-bezier(.16,1,.3,1) both; }
+  .modal {
+    position:relative; isolation:isolate; overflow:hidden;
+    width:min(500px,100%); margin:0 auto;
+    border-radius:25px; padding:37.5px 32.5px 25px;
+    background:linear-gradient(158deg,rgba(36,42,70,.94) 0%,rgba(24,27,48,.97) 52%,rgba(18,20,38,.98) 100%);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.14),
+      0 0 0 1px rgba(74,158,255,.05),
+      0 40px 100px rgba(0,0,0,.62),
+      0 0 88px rgba(47,111,237,.12);
+  }
+  .modal::before {
+    content:""; position:absolute; top:0; left:12%; right:12%; height:1px;
+    background:linear-gradient(90deg,transparent,rgba(139,191,255,.85),rgba(56,198,255,.65),transparent);
+    pointer-events:none;
+  }
+  .modal::after {
+    content:""; position:absolute; top:-112.5px; right:-87.5px; width:300px; height:300px;
+    background:radial-gradient(circle,rgba(74,158,255,.16),transparent 68%);
+    pointer-events:none; z-index:-1;
+  }
+  .modal-head {
+    position:relative; display:flex; align-items:center; gap:15px;
+    padding-bottom:27.5px;
+  }
+  .modal-head::after {
+    content:""; position:absolute; left:0; right:0; bottom:0; height:1px;
+    background:linear-gradient(90deg,rgba(74,158,255,.45),rgba(255,255,255,.07) 55%,transparent);
+  }
+  .brand-mark {
+    position:relative; flex:none; width:12.5px; height:12.5px; border-radius:50%;
+    background:linear-gradient(135deg,#ffffff,#38c6ff);
+    box-shadow:0 0 15px rgba(74,158,255,.85),0 0 32.5px rgba(56,198,255,.4);
+  }
+  .brand-mark::before {
+    content:""; position:absolute; inset:-6.25px; border-radius:50%;
+    border:1px solid rgba(139,191,255,.35);
+    animation:halo 3s ease-in-out infinite;
+  }
+  .modal h2 {
+    font-family:var(--ui); font-size:25px; font-weight:600;
+    letter-spacing:.06em; color:var(--ink);
+  }
+  .guide { margin-top:17.5px; display:grid; gap:2.5px; }
+  .row {
+    position:relative;
+    display:grid; grid-template-columns:35px 1fr 20px;
+    column-gap:17.5px; align-items:center;
+    padding:20px 15px; border-radius:12.5px;
+    font-family:var(--ui); font-size:22.5px; font-weight:500; line-height:1.4;
+    letter-spacing:.04em; text-decoration:none; cursor:pointer;
+    transition:color .25s, background .25s, transform .25s, opacity .3s;
+  }
+  .row + .row::before {
+    content:""; position:absolute; top:0; left:67.5px; right:15px; height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);
+  }
+  .row::after {
+    content:""; position:absolute; left:0; top:22%; bottom:22%; width:2.5px; border-radius:2.5px;
+    background:linear-gradient(180deg,var(--blue-b),var(--blue-a));
+    box-shadow:0 0 12.5px var(--acc);
+    opacity:0; transform:scaleY(.4); transition:opacity .25s, transform .25s;
+  }
+  .row:hover { color:#bcdcff; background:linear-gradient(90deg,rgba(74,158,255,.11),rgba(74,158,255,.02)); }
+  .row:active { background:rgba(74,158,255,.15); transform:scale(.995); }
+  .row:hover::after { opacity:1; transform:scaleY(1); }
+  .row-primary { color:var(--ink); }
+  .row-secondary { color:#c4d0e2; }
+  .icon-btn {
+    display:inline-flex; width:35px; height:35px;
+    align-items:center; justify-content:center;
+    background:transparent; border:none; padding:0;
+    color:var(--acc);
+    filter:drop-shadow(0 0 10px rgba(74,158,255,.35));
+    transition:color .25s, filter .25s;
+  }
+  .row-secondary .icon-btn { color:#94a6c0; filter:none; }
+  .row:hover .icon-btn { color:#a8d4ff; filter:drop-shadow(0 0 12.5px rgba(74,158,255,.55)); }
+  .icon-btn svg { transition:transform .28s cubic-bezier(.16,1,.3,1); }
+  .row-primary:hover .icon-btn svg { transform:translateY(2.5px); }
+  .row-secondary:hover .icon-btn svg { transform:translate(2.5px,-2.5px); }
+  .chev {
+    width:20px; height:20px; color:rgba(255,255,255,.28);
+    transition:color .25s, transform .25s;
+  }
+  .row:hover .chev { color:#8bbfff; transform:translateX(3.75px); }
+  .row.off { pointer-events:none; opacity:.45; cursor:default; }
+  .row.off::after { display:none; }
+  .hidden-meta { display:none; }
+
   .status {
-    margin-top:30px; padding:16px 20px; border:1px solid var(--line);
-    background:var(--bg2); border-radius:12px; color:var(--dim);
-    font-size:14px; display:none;
+    display:none; align-items:center; gap:12.5px;
+    margin-top:20px; padding:17.5px 15px 2.5px;
+    border-top:1px solid rgba(255,255,255,.06);
   }
-  .status.show { display:block; }
-  .status .dot { color:var(--amber); }
+  .status.show { display:flex; animation:swap .3s ease both; }
+  .dot {
+    flex:none; width:17.5px; height:17.5px;
+    border:2.5px solid rgba(255,255,255,.12);
+    border-top-color:var(--acc);
+    border-radius:50%;
+    animation:spin .8s cubic-bezier(.4,0,.2,1) infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .probe-mid { flex:1; min-width:0; }
+  .probe-track {
+    width:100%; height:3.75px; border-radius:2.5px; overflow:hidden;
+    background:rgba(255,255,255,.08);
+  }
+  .probe-fill {
+    height:100%; width:18%; border-radius:2.5px;
+    background:linear-gradient(90deg,var(--blue-a),var(--blue-b));
+    box-shadow:0 0 10px rgba(74,158,255,.6);
+  }
+  .status.done .dot { display:none; }
+  .probe-txt {
+    margin-top:8.75px; font-size:15px; letter-spacing:.03em; color:#8fa0ba;
+  }
 
-  /* 下载卡：检测到没装/旧才显示 */
-  .dl-card {
-    margin-top:28px; border:1px solid var(--line); background:var(--bg2);
-    border-radius:14px; padding:28px 30px; text-align:left; display:none;
+  .go { display:none; }
+  .go.show { display:block; animation:swap .3s ease both; }
+  .go-inner {
+    width:min(66.666%, 760px); margin:0 auto; padding:0;
+    display:flex; align-items:center; gap:12px;
+    text-decoration:none; cursor:pointer;
   }
-  .dl-card.show { display:block; }
-  .dl-card::before {
-    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
-    background:linear-gradient(180deg,var(--red),var(--amber),var(--green));
+  .pct {
+    font-family:'Segoe UI','Microsoft YaHei',sans-serif;
+    font-size:66px; font-weight:800; line-height:1; flex:none;
+    letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums;
+    filter:drop-shadow(0 0 18px rgba(74,158,255,.45));
   }
-  .dl-card h2 { font-size:19px; }
-  .dl-card .meta { margin-top:10px; font-family:Consolas,monospace; font-size:12.5px; color:var(--dim); }
-  .dl-card .meta b { color:var(--ink); font-weight:600; }
-  .btn {
-    display:inline-flex; align-items:center; justify-content:center; gap:8px;
-    width:100%; margin-top:20px; padding:14px; border-radius:10px;
-    font-size:16px; font-weight:600; text-decoration:none; cursor:pointer;
-    border:none; transition:transform .15s, box-shadow .15s;
+  .pct #goNum {
+    display:inline-block; letter-spacing:0;
+    background:linear-gradient(180deg,#ffffff 10%,#8bbfff 90%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
   }
-  .btn:hover { transform:translateY(-2px); }
-  .btn-green { background:var(--green); color:#0c130f; box-shadow:0 6px 24px rgba(79,201,120,.28); }
-  .btn-ghost { color:var(--ink); border:1px solid var(--line); background:rgba(255,255,255,.03); margin-top:12px; }
-  .btn-ghost:hover { border-color:var(--amber); color:var(--amber); }
+  .pct .unit { font-size:27px; font-weight:600; color:rgba(255,255,255,.4); margin-left:6px; }
+  .mid { flex:1; min-width:0; }
+  .track {
+    width:100%; height:15px; border-radius:7.5px; overflow:hidden;
+    background:rgba(0,0,0,.35);
+    box-shadow:inset 0 3px 6px rgba(0,0,0,.5);
+  }
+  .fill {
+    height:100%; width:0%; border-radius:7.5px; position:relative;
+    background:linear-gradient(90deg,var(--blue-a),var(--blue-b));
+    box-shadow:0 0 15px var(--acc);
+    animation:fill .9s linear forwards;
+  }
+  .fill::after {
+    content:""; position:absolute; inset:0;
+    background-image:linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent);
+    background-size:30px 30px;
+    animation:slideStripes 1s linear infinite;
+  }
+  .go .msg {
+    margin-top:12px; margin-left:16px; min-height:32px; text-align:left;
+    font-family:var(--ui); font-size:22px; font-weight:800; letter-spacing:1px;
+    color:#dceeff; text-shadow:0 0 18px rgba(74,158,255,.5);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    animation:breathe 2s ease-in-out infinite;
+  }
+  .row:focus-visible, .go-inner:focus-visible {
+    outline:1px solid var(--acc);
+    outline-offset:6px;
+    border-radius:4px;
+  }
 
-  /* 自动跳转提示 */
-  .go {
-    margin-top:28px; padding:18px; border-radius:12px;
-    background:rgba(79,201,120,.1); border:1px solid rgba(79,201,120,.35);
-    color:var(--green); font-size:15px; display:none;
+  @media (max-width:560px) {
+    .go-inner { gap:8px; }
+    .pct { font-size:44px; }
+    .pct .unit { font-size:18px; margin-left:4px; }
+    .track { height:10px; border-radius:5px; }
+    .fill { border-radius:5px; }
+    .go .msg { font-size:15px; font-weight:800; letter-spacing:.5px; margin-top:8px; min-height:22px; }
   }
-  .go.show { display:block; }
 
-  footer { margin-top:44px; font-family:Consolas,monospace; font-size:11px; letter-spacing:.14em; color:#5b6663; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    .fill { width:100%; }
+  }
 </style>
 </head>
 <body>
 <div class="box">
-  <div class="lamp"><i class="r"></i><i class="a"></i><i class="g"></i><span>ZYN ENTRY</span></div>
-  <h1>正在为你准备 <span class="hl">系统入口</span></h1>
-  <p class="sub" id="sub">检测本地启动组件中，请稍候…</p>
+  <p class="sub" id="sub"></p>
 
-  <!-- 探测中 -->
-  <div class="status show" id="status"><span class="dot">●</span> 正在检测本地组件（v2.5.1 为最新）…</div>
+  <div class="go" id="go"><a class="go-inner" id="goLink" style="color:var(--acc)" href="#"><div class="pct"><span id="goNum">0</span><span class="unit">%</span></div><div class="mid"><div class="track"><div class="fill"></div></div><div class="msg">正在进入系统......</div></div></a></div>
 
-  <!-- 已装最新：自动跳转 -->
-  <div class="go" id="go">✔ 组件已是最新，正在打开系统登录页…<br><small style="opacity:.7">如未自动跳转，点 <a id="goLink" style="color:var(--green)" href="#">这里</a></small></div>
-
-  <!-- 没装/旧：下载卡 -->
-  <div class="dl-card" id="dlCard">
-    <h2 id="dlTitle">需要安装启动组件</h2>
-    <div class="meta">
-      程序 <b>ZnkLocalAgent.exe</b> · 版本 <b id="dlVer"></b> · 大小 <b id="dlSize"></b> · 平台 <b>Windows</b>
+  <div class="dl-card show" id="dlCard">
+    <div class="modal">
+      <div class="modal-head"><span class="brand-mark"></span><h2 id="dlTitle">更新组件</h2></div>
+      <p class="guide">
+        <a class="row row-primary off" id="dl" href="#" download aria-label="下载并运行组件" title="下载并运行组件" aria-disabled="true" tabindex="-1">
+          <span class="icon-btn">
+            <svg width="26.25" height="26.25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </span>
+          <span>下载组件</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+        </a>
+        <a class="row row-secondary off" id="sysBtn" href="#" target="_blank" rel="noopener" aria-label="打开系统" title="打开系统" aria-disabled="true" tabindex="-1">
+          <span class="icon-btn">
+            <svg width="26.25" height="26.25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </span>
+          <span>进入系统</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+        </a>
+      </p>
+      <div class="status show" id="status"><span class="dot"></span><div class="probe-mid"><div class="probe-track"><div class="probe-fill" id="probeFill"></div></div><div class="probe-txt" id="probeTxt">正在检测组件与系统</div></div></div>
+      <div class="hidden-meta"><b id="dlVer"></b><b id="dlSize"></b></div>
     </div>
-    <a class="btn btn-green" id="dl" href="#" download>⬇ 下载并运行组件</a>
-    <a class="btn btn-ghost" id="sysBtn" href="#" target="_blank" rel="noopener">仍要直接打开系统</a>
-    <p style="margin-top:14px;font-size:12.5px;color:var(--dim);line-height:1.7">
-      下载后双击运行，它在后台待命即可。装好后回到本页会自动进入系统。
-    </p>
   </div>
-
-  <footer>ZYN · BUILT FOR INNER OPS</footer>
 </div>
 
 <script>
   var css = getComputedStyle(document.documentElement);
   var SYS_URL   = css.getPropertyValue('--sys-url').trim();
   var AGENT_FILE= css.getPropertyValue('--agent-file').trim();
-  var LATEST    = parseFloat(css.getPropertyValue('--latest-ver').trim());
+  var LATEST_TEXT = css.getPropertyValue('--latest-ver').trim();
+  var LATEST    = parseFloat(LATEST_TEXT);
   var AGENT_SIZE= css.getPropertyValue('--agent-size').trim();
 
   document.getElementById('dl').href = AGENT_FILE;
   document.getElementById('sysBtn').href = SYS_URL;
   document.getElementById('goLink').href = SYS_URL;
-  document.getElementById('dlVer').textContent = 'v' + LATEST.toFixed(1);
+  document.getElementById('goLink').onclick = function(e) {
+    e.preventDefault();
+    clearTimeout(jumpTimer);
+    jump();
+  };
+  document.getElementById('dlVer').textContent = 'v' + LATEST_TEXT;
   document.getElementById('dlSize').textContent = AGENT_SIZE;
 
   var PORTS = [28126, 28127, 28128];
+  var pollTimer = null;
+  var polling = false;
+  var probePct = 18;
+  var goTimer = null;
+  var jumpTimer = null;
+  var jumped = false;
+
+  function verGE(a, b) {
+    var x = String(a).split('.'), y = String(b).split('.');
+    var n = Math.max(x.length, y.length);
+    for (var k = 0; k < n; k++) {
+      var p = parseInt(x[k], 10) || 0;
+      var q = parseInt(y[k], 10) || 0;
+      if (p !== q) return p > q;
+    }
+    return true;
+  }
+
+  function jump() {
+    if (jumped) return;
+    jumped = true;
+    location.href = SYS_URL;
+  }
+
+  function setProbe(v) {
+    probePct = Math.max(0, Math.min(100, v));
+    document.getElementById('probeFill').style.width = probePct + '%';
+  }
+
+  function setProbeTxt(t) {
+    document.getElementById('probeTxt').textContent = t;
+  }
+
+  function setBtn(id, on) {
+    var el = document.getElementById(id);
+    el.classList.toggle('off', !on);
+    el.setAttribute('aria-disabled', on ? 'false' : 'true');
+    el.tabIndex = on ? 0 : -1;
+  }
+
+  function applyState(state, sysOk) {
+    setBtn('dl', state === 'update');
+    // 系统可达就放行"进入系统"：即使组件探测被跨域拦死（state 停在 update），
+    // 内网用户仍能手动点进去；公网用户访问不到系统则禁用
+    setBtn('sysBtn', state === 'go' || (state === 'update' && sysOk));
+  }
+
+  function showState(state, sysOk) {
+    applyState(state, sysOk);
+    document.getElementById('go').classList.remove('show');
+    document.getElementById('dlCard').classList.add('show');
+    document.getElementById('sub').textContent = '';
+    if (state === 'update') setProbeTxt('请下载组件并运行');
+    else setProbeTxt('系统暂不可达，正在重试');
+    startPoll();
+  }
+
+  function markReady() {
+    setProbe(100);
+    applyState('go');
+    document.getElementById('status').classList.add('done');
+    setProbeTxt('组件已就绪，正在进入系统');
+    clearTimeout(pollTimer);
+    polling = false;
+    clearTimeout(goTimer);
+    goTimer = setTimeout(showGo, 600);
+  }
+
+  function animateGoNum() {
+    var el = document.getElementById('goNum');
+    var t0 = performance.now();
+    function step(t) {
+      var k = Math.min(1, (t - t0) / 900);
+      el.textContent = Math.round(k * 100);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
 
   function showGo() {
+    clearTimeout(pollTimer);
+    polling = false;
     document.getElementById('status').classList.remove('show');
     document.getElementById('dlCard').classList.remove('show');
     document.getElementById('go').classList.add('show');
-    document.getElementById('sub').textContent = '组件就绪，正在进入系统。';
-    setTimeout(function(){ location.href = SYS_URL; }, 900);
-  }
-  function showDownload(reason) {
-    document.getElementById('status').classList.remove('show');
-    document.getElementById('go').classList.remove('show');
-    document.getElementById('dlCard').classList.add('show');
-    document.getElementById('dlTitle').textContent = reason || '需要安装启动组件';
-    document.getElementById('sub').textContent = '检测到本地组件不可用或不是最新，请先下载安装。';
+    document.getElementById('sub').textContent = '';
+    animateGoNum();
+    jumpTimer = setTimeout(jump, 900);
   }
 
-  // 逐个端口探测 /ping
-  async function detect() {
+  async function checkAgent() {
     for (var i = 0; i < PORTS.length; i++) {
+      var ctrl, t;
       try {
-        var ctrl = new AbortController();
-        var t = setTimeout(function(){ ctrl.abort(); }, 1500);
+        ctrl = new AbortController();
+        t = setTimeout(function(){ ctrl.abort(); }, 1500);
         var r = await fetch('http://127.0.0.1:' + PORTS[i] + '/ping', { signal: ctrl.signal, cache: 'no-store' });
-        clearTimeout(t);
         if (!r.ok) continue;
         var j = await r.json();
-        if (j && j.ok && j.ver) {
-          var v = parseFloat(j.ver);
-          if (v >= LATEST) { showGo(); return; }
-          showDownload('组件版本过旧（当前 v' + j.ver + '，最新 v' + LATEST.toFixed(1) + '），请更新');
-          return;
-        }
-      } catch (e) { /* 该端口不通，试下一个 */ }
+        if (j && j.ok && j.ver) return verGE(j.ver, LATEST_TEXT) ? 'ready' : 'outdated';
+      } catch (e) {}
+      finally { clearTimeout(t); }
     }
-    // 全部端口都不通 = 没装或没运行
-    showDownload();
+    return 'absent';
   }
 
+  async function checkSys() {
+    var ctrl = new AbortController();
+    var t = setTimeout(function(){ ctrl.abort(); }, 2500);
+    try {
+      await fetch(SYS_URL, { mode: 'no-cors', method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  async function evaluate() {
+    var res = await Promise.all([checkAgent(), checkSys()]);
+    var sysOk = res[1];
+    if (res[0] !== 'ready') return { state: 'update', sysOk: sysOk };
+    return { state: sysOk ? 'go' : 'sysdown', sysOk: sysOk };
+  }
+
+  function startPoll() {
+    if (polling) return;
+    polling = true;
+    var step = async function() {
+      if (document.getElementById('go').classList.contains('show') || goTimer) return;
+      var r = await evaluate();
+      if (r.state === 'go') { markReady(); return; }
+      applyState(r.state, r.sysOk);
+      if (r.state === 'update') setProbeTxt('请下载组件并运行');
+      else setProbeTxt('系统暂不可达，正在重试');
+      pollTimer = setTimeout(step, 2000);
+    };
+    pollTimer = setTimeout(step, 600);
+  }
+
+  async function detect() {
+    var r = await evaluate();
+    if (r.state === 'go') { markReady(); return; }
+    showState(r.state, r.sysOk);
+  }
+
+  setProbe(18);
   detect();
 </script>
 </body>
